@@ -26,7 +26,7 @@ Name=FrankenOffice
 GenericName=Office Suite
 Comment=Documents, spreadsheets and presentations (unofficial GenOffice build)
 Exec="$app/frankenoffice" %U
-Icon=frankenoffice
+Icon=$share/icons/hicolor/256x256/apps/frankenoffice.png
 Terminal=false
 Categories=Office;WordProcessor;Spreadsheet;Presentation;
 Keywords=Word;Excel;PowerPoint;docx;xlsx;pptx;
@@ -35,4 +35,10 @@ MimeType=application/vnd.openxmlformats-officedocument.wordprocessingml.document
 D
 ln -sfn "$app/resources/cli/genoffice" "$HOME/.local/bin/genoffice"
 update-desktop-database "$share/applications" 2>/dev/null || true
+# A menu that was already open keeps an old list of icons; ask it to look again.
+gtk-update-icon-cache -q -f -t "$share/icons/hicolor" 2>/dev/null || true
+if command -v kbuildsycoca6 >/dev/null; then
+  kbuildsycoca6 >/dev/null 2>&1 || true
+  dbus-send --session --type=signal /KIconLoader org.kde.KIconLoader.iconChanged int32:0 2>/dev/null || true
+fi
 echo "installed $("$app/resources/cli/genoffice" --version 2>/dev/null | head -1) in $app"

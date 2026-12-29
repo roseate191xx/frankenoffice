@@ -18,7 +18,9 @@ npm run notices
 export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-$(nproc)}"
 (cd apps/sheets/native/xlsx-engine && cargo build --release --locked --config .cargo/config.toml)
 python3 "$here/scripts/licenses.py" .
-npm run build:all
+# Upstream uses the same setting in its own checks: the build needs more memory
+# than Node.js allows itself on a machine with 8 GB.
+NODE_OPTIONS=--max-old-space-size=4096 npm run build:all
 cd apps/shell
 rm -rf release
 GENOFFICE_LINUX_ARM64=1 npx --no-install electron-builder --linux $targets --arm64 --publish never \

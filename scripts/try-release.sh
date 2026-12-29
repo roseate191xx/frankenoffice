@@ -12,7 +12,7 @@ if [ "$(gh repo view "$repo" --json visibility --jq .visibility)" = PUBLIC ]; th
 fi
 rm -rf "$work/unpacked"; mkdir "$work/unpacked"
 (cd "$work/unpacked" && rpm2cpio ../download/*.rpm | cpio -idm --quiet)
-app="$work/unpacked/opt/Frankenoffice"
+app="$work/unpacked/opt/FrankenOffice"
 rm -rf "$work/test"
 "$here/tests/run.sh" "$app/frankenoffice" "$app/resources/cli/genoffice" "$work/test"
 echo "tried $tag on $(. /etc/os-release; echo "$PRETTY_NAME"), $(uname -m), $(getconf PAGESIZE) byte pages"

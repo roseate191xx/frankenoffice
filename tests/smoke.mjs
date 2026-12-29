@@ -48,8 +48,8 @@ const kinds = {
 async function session(kind, step, action) {
   const k = kinds[kind]
   const config = join(work, `profile-${kind}`)
-  mkdirSync(join(config, 'Frankenoffice'), { recursive: true })
-  writeFileSync(join(config, 'Frankenoffice/app-settings.json'), '{"onboardingSeen":true}')
+  mkdirSync(join(config, 'FrankenOffice'), { recursive: true })
+  writeFileSync(join(config, 'FrankenOffice/app-settings.json'), '{"onboardingSeen":true}')
   const env = { ...process.env, XDG_CONFIG_HOME: config, GENOFFICE_LANG: 'en' }
   delete env.ELECTRON_RUN_AS_NODE
   const app = await _electron.launch({

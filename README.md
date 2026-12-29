@@ -1,4 +1,4 @@
-# Frankenoffice
+# FrankenOffice
 
 An **unofficial** build of [GenOffice](https://github.com/genspark-ai/genoffice), the open-source office suite, for 64-bit ARM Linux: Apple Silicon Macs running Linux, Raspberry Pi and similar computers. GenOffice publishes Linux packages for Intel and AMD only.
 
@@ -25,7 +25,7 @@ The only real computer it has been tried on is one M4 Mac mini with Aurora Fedor
 
 ## How it is built
 
-Four times a day a [GitHub workflow](.github/workflows/build.yml) looks for a new GenOffice release. It builds from that release's tagged source and its lockfile, tests the packages and publishes them. To build one yourself on an ARM computer with Node.js, Rust and `rpmbuild`:
+The name is a nod to GenOffice and to being stitched together from its parts. Four times a day a [GitHub workflow](.github/workflows/build.yml) looks for a new GenOffice release. It builds from that release's tagged source and its lockfile, tests the packages and publishes them. To build one yourself on an ARM computer with Node.js, Rust and `rpmbuild`:
 
 ```bash
 git clone --branch v0.15.893 https://github.com/genspark-ai/genoffice src
@@ -42,4 +42,4 @@ Each release includes `MODIFICATIONS.txt`, which lists every changed file.
 
 ## Licence
 
-GenOffice is under the [Apache License 2.0](LICENSE), and so are the scripts and artwork here. The packages contain GenOffice's own licence and notices, and those of the components it uses, in `/opt/Frankenoffice/resources`.
+GenOffice is under the [Apache License 2.0](LICENSE), and so are the scripts and artwork here. The packages contain GenOffice's own licence and notices, and those of the components it uses, in `/opt/FrankenOffice/resources`.

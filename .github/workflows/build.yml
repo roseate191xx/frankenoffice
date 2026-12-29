@@ -145,7 +145,7 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -yq xvfb python3-venv ./packages/*.deb
           tests/installed.sh
-          xvfb-run -a tests/run.sh /opt/Frankenoffice/frankenoffice /opt/Frankenoffice/resources/cli/genoffice
+          xvfb-run -a tests/run.sh /opt/FrankenOffice/frankenoffice /opt/FrankenOffice/resources/cli/genoffice
       - name: Install and use the rpm on Fedora
         if: matrix.kind == 'rpm'
         # Privileged, so the app can set up its own sandbox inside the container.
@@ -156,7 +156,7 @@ jobs:
             /w/tests/installed.sh
             useradd tester && cp -r /w/tests /home/tester/tests && chown -R tester: /home/tester
             runuser -u tester -- env HOME=/home/tester xvfb-run -a /home/tester/tests/run.sh \
-              /opt/Frankenoffice/frankenoffice /opt/Frankenoffice/resources/cli/genoffice'
+              /opt/FrankenOffice/frankenoffice /opt/FrankenOffice/resources/cli/genoffice'
 
   publish:
     needs: [check, build, test]
@@ -191,7 +191,7 @@ jobs:
           set -euo pipefail
           python3 scripts/notes.py "$VERSION" "$TAG" "$SHA" > notes.md
           gh release create "$TAG" packages/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Frankenoffice ${TAG#v} for ARM64 Linux" --notes-file notes.md
+            --title "FrankenOffice ${TAG#v} for ARM64 Linux (unofficial)" --notes-file notes.md
 
   report:
     needs: [check, build, test, publish]

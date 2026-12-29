@@ -75,6 +75,10 @@ edit('packages/cli/src/resources.ts', [
 for (const f of ['linux-after-install.sh', 'linux-after-remove.sh'])
   edit(`apps/shell/build/${f}`, [['/etc/apparmor.d/genoffice', `/etc/apparmor.d/${brand.id}`]])
 
+edit('apps/shell/build/linux-after-install.sh', [
+  ['mime/packages/genoffice.xml', `mime/packages/${brand.id}.xml`],
+])
+
 // 3. Upstream's community link and its request for GitHub stars.
 edit('apps/shell/src/main/index.ts', [
   ["'https://genoffice.ai/join'", `'https://github.com/${brand.repo}'`],

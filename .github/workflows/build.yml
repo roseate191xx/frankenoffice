@@ -144,6 +144,7 @@ jobs:
           set -euo pipefail
           sudo apt-get update -q
           sudo apt-get install -yq xvfb python3-venv ./packages/*.deb
+          tests/installed.sh
           xvfb-run -a tests/run.sh /opt/Frankenoffice/frankenoffice /opt/Frankenoffice/resources/cli/genoffice
       - name: Install and use the rpm on Fedora
         if: matrix.kind == 'rpm'
@@ -152,6 +153,7 @@ jobs:
           docker run --rm --privileged --shm-size=1g -v "$PWD:/w:ro" fedora:latest bash -euc '
             dnf -yq install /w/packages/*.rpm xorg-x11-server-Xvfb xauth nodejs npm python3 util-linux >/dev/null
             cat /etc/fedora-release
+            /w/tests/installed.sh
             useradd tester && cp -r /w/tests /home/tester/tests && chown -R tester: /home/tester
             runuser -u tester -- env HOME=/home/tester xvfb-run -a /home/tester/tests/run.sh \
               /opt/Frankenoffice/frankenoffice /opt/Frankenoffice/resources/cli/genoffice'

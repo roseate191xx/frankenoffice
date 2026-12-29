@@ -1,0 +1,9 @@
+# Fixes carried by this build
+
+Each `.patch` here is one small fix to GenOffice's source, applied before the
+build. The text at the top of each file says what it fixes, which version it
+was found in, and whether it has been offered to GenOffice.
+
+A patch that no longer applies to a new GenOffice release stops the build, and
+nothing is published until it is redone or removed. Upstream fixing the same
+problem is the usual, happy reason.

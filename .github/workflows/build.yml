@@ -1,0 +1,213 @@
+name: Build
+
+# Looks for a new GenOffice release, builds it for 64-bit ARM Linux, tests the
+# finished packages and only then publishes them. A failure publishes nothing
+# and opens an issue; that version is not tried again until the issue is closed.
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'GenOffice version, such as 0.15.893 (empty: the latest)'
+        type: string
+      revision:
+        description: 'Set to 2, 3, ... to publish the same version again'
+        type: string
+      publish:
+        description: 'Publish a release if every check passes'
+        type: boolean
+        default: true
+
+permissions: {}
+concurrency:
+  group: build
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      build: ${{ steps.find.outputs.build }}
+      version: ${{ steps.find.outputs.version }}
+      tag: ${{ steps.find.outputs.tag }}
+      sha: ${{ steps.find.outputs.sha }}
+      public: ${{ steps.find.outputs.public }}
+    steps:
+      - id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPSTREAM: genspark-ai/genoffice
+          WANT: ${{ inputs.version }}
+          REVISION: ${{ inputs.revision }}
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          set -euo pipefail
+          if [ -n "$WANT" ]; then
+            version=$WANT
+          else
+            # The newest full release that has Linux packages.
+            version=$(gh api "repos/$UPSTREAM/releases?per_page=30" --jq '
+              [.[] | select((.draft or .prerelease) | not)
+                   | select(any(.assets[]; .name | test("\\.(deb|rpm)$")))][0].tag_name // "" | ltrimstr("v")')
+          fi
+          [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::unexpected version"; exit 1; }
+          [[ $REVISION =~ ^[0-9]*$ ]] || { echo "::error::revision must be a number"; exit 1; }
+          tag=v$version${REVISION:+-$REVISION}
+          sha=$(gh api "repos/$UPSTREAM/commits/v$version" --jq .sha)
+          [[ $sha =~ ^[0-9a-f]{40}$ ]]
+          build=true
+          if gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --silent 2>/dev/null; then
+            build=false; echo "$tag is already published"
+          elif [ "$MANUAL" != true ]; then
+            failed=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" --jq ".[] | select(.title == \"Build of $tag failed\") | .number")
+            [ -z "$failed" ] || { build=false; echo "waiting on issue $failed"; }
+          fi
+          private=$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)
+          { echo "build=$build"; echo "version=$version"; echo "tag=$tag"; echo "sha=$sha"
+            [ "$private" = false ] && echo public=true || echo public=false; } | tee -a "$GITHUB_OUTPUT"
+
+  build:
+    needs: check
+    if: needs.check.outputs.build == 'true'
+    # The oldest ARM image, so the packages also run on older systems.
+    runs-on: ubuntu-22.04-arm
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: frankenoffice
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: genspark-ai/genoffice
+          ref: ${{ needs.check.outputs.sha }}
+          path: src
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: src/.nvmrc
+      - uses: dtolnay/rust-toolchain@4cda84d5c5c54efe2404f9d843567869ab1699d4
+        with:
+          toolchain: stable
+      - run: sudo apt-get update -q && sudo apt-get install -yq rpm file
+      - name: Build the packages
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+        run: frankenoffice/scripts/build.sh src "$VERSION" "deb rpm"
+      - name: Collect the packages
+        run: |
+          set -euo pipefail
+          mkdir packages
+          cp src/apps/shell/release/*.deb src/apps/shell/release/*.rpm packages/
+          cp src/MODIFICATIONS.txt packages/
+          [ "$(ls packages/*.deb packages/*.rpm | wc -l)" = 2 ]
+          cd packages && sha256sum * > SHA256SUMS && cat SHA256SUMS && ls -l
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages
+          path: packages
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+
+  test:
+    needs: [check, build]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Ubuntu deb, kind: deb }
+          - { name: Fedora rpm, kind: rpm }
+    name: test (${{ matrix.name }})
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages
+          path: packages
+      - run: cd packages && sha256sum -c SHA256SUMS
+      - name: Install and use the deb on Ubuntu
+        if: matrix.kind == 'deb'
+        run: |
+          set -euo pipefail
+          sudo apt-get update -q
+          sudo apt-get install -yq xvfb python3-venv ./packages/*.deb
+          xvfb-run -a tests/run.sh /opt/Frankenoffice/frankenoffice /opt/Frankenoffice/resources/cli/genoffice
+      - name: Install and use the rpm on Fedora
+        if: matrix.kind == 'rpm'
+        # Privileged, so the app can set up its own sandbox inside the container.
+        run: |
+          docker run --rm --privileged --shm-size=1g -v "$PWD:/w:ro" fedora:latest bash -euc '
+            dnf -yq install /w/packages/*.rpm xorg-x11-server-Xvfb xauth nodejs npm python3 util-linux >/dev/null
+            cat /etc/fedora-release
+            useradd tester && cp -r /w/tests /home/tester/tests && chown -R tester: /home/tester
+            runuser -u tester -- env HOME=/home/tester xvfb-run -a /home/tester/tests/run.sh \
+              /opt/Frankenoffice/frankenoffice /opt/Frankenoffice/resources/cli/genoffice'
+
+  publish:
+    needs: [check, build, test]
+    if: github.event_name != 'workflow_dispatch' || inputs.publish
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packages
+          path: packages
+      - run: cd packages && sha256sum -c SHA256SUMS
+      - name: Record where the packages were built
+        if: needs.check.outputs.public == 'true'
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-checksums: packages/SHA256SUMS
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.check.outputs.version }}
+          TAG: ${{ needs.check.outputs.tag }}
+          SHA: ${{ needs.check.outputs.sha }}
+        run: |
+          set -euo pipefail
+          python3 scripts/notes.py "$VERSION" "$TAG" "$SHA" > notes.md
+          gh release create "$TAG" packages/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Frankenoffice ${TAG#v} for ARM64 Linux" --notes-file notes.md
+
+  report:
+    needs: [check, build, test, publish]
+    if: failure()
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.check.outputs.tag }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          title="Build of ${TAG:-unknown version} failed"
+          open=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" --jq ".[] | select(.title == \"$title\") | .number")
+          [ -z "$open" ] || exit 0
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "Nothing was published for this version. What went wrong is in [this run]($RUN).
+
+          The timed build leaves this version alone while this issue is open. Close it to have the version tried again."

@@ -1,0 +1,26 @@
+Docs: keep the File button's label readable
+
+The label is meant to be white on blue. A later `.ribbon-tab` rule with the
+same weight sets it to grey, so it almost disappears. Slides is not affected.
+Found in: GenOffice 0.15.893, every platform (it is in the shared styles).
+Offered to GenOffice: not yet.
+
+diff --git a/apps/docs/src/renderer/styles.css b/apps/docs/src/renderer/styles.css
+index 8d3f7ac..1a25323 100644
+--- a/apps/docs/src/renderer/styles.css
++++ b/apps/docs/src/renderer/styles.css
+@@ -584,8 +584,13 @@ html.genoffice-popover-open .ribbon-tabs {
+   background: var(--word-blue);
+ }
+ 
+-.ribbon-tab-file {
++/* two classes, so the later .ribbon-tab colors do not take the label over */
++.ribbon-tab.ribbon-tab-file,
++.ribbon-tab.ribbon-tab-file:hover {
+   color: var(--docs-on-accent);
++}
++
++.ribbon-tab-file {
+   background: var(--word-blue);
+   border-radius: 4px;
+   padding: 6px 16px;

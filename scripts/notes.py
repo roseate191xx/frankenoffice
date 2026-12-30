@@ -1,18 +1,20 @@
-"""Prints the release notes. Usage: notes.py <version> <tag> <upstream commit>
+"""Prints the release notes.
+Usage: notes.py <version> <tag> <upstream commit> <MODIFICATIONS.txt of that build>
 
 The part between the two "machine-check" marks is replaced after the release has
 been tried on a real machine; see scripts/set-findings.sh.
 """
 import json, pathlib, re, sys
 
-version, tag, sha = sys.argv[1:]
+version, tag, sha, modifications = sys.argv[1:]
+used = pathlib.Path(modifications).read_text()
 root = pathlib.Path(__file__).resolve().parent.parent
 brand = json.loads((root / "brand.json").read_text())
 name, ident, repo, up = brand["name"], brand["id"], brand["repo"], brand["upstream"]
 known = (root / "KNOWN-ISSUES.md").read_text().split("<!-- list -->", 1)[1].strip()
 known = re.sub(r"^## ", "### ", known, flags=re.M)
 fixes = [f"- {p.read_text().splitlines()[0]} ([patch](https://github.com/{repo}/blob/{tag}/patches/{p.name}))"
-         for p in sorted((root / "patches").glob("*.patch"))]
+         for p in sorted((root / "patches").glob("*.patch")) if f"({p.name}:" in used]
 print(f"""An **unofficial** build of [GenOffice {version}](https://github.com/{up}/releases/tag/v{version}) for 64-bit ARM Linux. It is not made, checked or supported by the GenOffice team. Please report problems with it [here](https://github.com/{repo}/issues), not to them.
 
 ## Install

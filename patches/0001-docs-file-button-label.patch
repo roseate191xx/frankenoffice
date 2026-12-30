@@ -3,7 +3,8 @@ Docs: keep the File button's label readable
 The label is meant to be white on blue. A later `.ribbon-tab` rule with the
 same weight sets it to grey, so it almost disappears. Slides is not affected.
 Found in: GenOffice 0.15.893, every platform (it is in the shared styles).
-Offered to GenOffice: https://github.com/genspark-ai/genoffice/pull/3521
+Offered to GenOffice: https://github.com/genspark-ai/genoffice/pull/3521 (accepted on
+30 December 2026, so releases after 0.15.893 should not need this)
 
 diff --git a/apps/docs/src/renderer/styles.css b/apps/docs/src/renderer/styles.css
 index 8d3f7ac..1a25323 100644

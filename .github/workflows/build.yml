@@ -189,7 +189,7 @@ jobs:
           SHA: ${{ needs.check.outputs.sha }}
         run: |
           set -euo pipefail
-          python3 scripts/notes.py "$VERSION" "$TAG" "$SHA" > notes.md
+          python3 scripts/notes.py "$VERSION" "$TAG" "$SHA" packages/MODIFICATIONS.txt > notes.md
           gh release create "$TAG" packages/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "FrankenOffice ${TAG#v} for ARM64 Linux (unofficial)" --notes-file notes.md
 

@@ -140,7 +140,7 @@ copyFileSync(join(here, 'branding/wordmark.svg'), join(src, 'apps/shell/src/rend
 
 // 6. Apache-2.0 section 4(b): say which files were changed.
 const patchDir = join(here, 'patches')
-const patches = readdirSync(patchDir).filter((f) => f.endsWith('.patch')).sort()
+const patches = read('APPLIED-PATCHES').split('\n').filter(Boolean)
   .map((f) => {
     const text = readFileSync(join(patchDir, f), 'utf8')
     const files = [...text.matchAll(/^\+\+\+ b\/(.+)$/gm)].map((m) => m[1])

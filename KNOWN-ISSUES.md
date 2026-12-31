@@ -16,5 +16,6 @@ GenOffice does the same.
 
 ## GenOffice everywhere
 
+- Sheets: a workbook saved with a cell other than A1 selected opens with that cell highlighted, but anything typed straight away goes into A1 and replaces what is there. Click a cell before typing. Seen in 0.15.893 and 0.15.1296.
 - Sheets: formula results and charts go blank for under a second just after saving, then come back. The saved file is correct. Seen in 0.15.893.
 - Sheets: there is no File button on the ribbon. Use the application menu. Seen in 0.15.893.
